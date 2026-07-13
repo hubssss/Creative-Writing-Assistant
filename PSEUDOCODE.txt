@@ -1,0 +1,266 @@
+============================================================
+  CREATIVE WRITING ASSISTANT — PSEUDOCODE
+  CM1035 Algorithms and Data Structures I
+  Conventions: Cormen et al., Chapter 2
+    =    assignment
+    //   comment
+    NIL  absent / undefined value
+    Line numbers and structured indentation throughout.
+============================================================
+
+
+------------------------------------------------------------
+  SUPPORTING PROCEDURES (standard helpers)
+------------------------------------------------------------
+
+TOKENISE(text)
+// Splits a string into an array of lowercase word tokens.
+1  lower = LOWERCASE(text)
+2  clean = REPLACE(lower, every non-letter character, " ")
+3  words = new array
+4  m = 0
+5  for each whitespace-separated token t in clean
+6      if LENGTH(t) > 0
+7          m = m + 1
+8          words[m] = t
+9  return words, m
+
+
+SPLIT-SENTENCES(text)
+// Splits text into sentences on . ! or ? followed by whitespace.
+1  sentences = new array
+2  p = 0
+3  for each segment s produced by splitting text on sentence-ending punctuation
+4      s = TRIM(s)
+5      if LENGTH(s) > 0
+6          p = p + 1
+7          sentences[p] = s
+8  return sentences, p
+
+
+STOP-WORD(w, S)
+// S is a hash set of common filler words. Membership is O(1) average.
+1  return w is a member of S
+
+
+------------------------------------------------------------
+  SEARCHING ALGORITHM 1 — LINEAR-SEARCH        Time: O(n)
+------------------------------------------------------------
+
+LINEAR-SEARCH(A, n, v)
+// Returns the index of the first entry in A[1..n] equal to v,
+// or NIL if v is not present.
+1  for i = 1 to n
+2      if A[i] == v
+3          return i
+4  return NIL
+
+
+------------------------------------------------------------
+  SEARCHING ALGORITHM 2 — BINARY-SEARCH-SYNONYM   Time: O(log n)
+------------------------------------------------------------
+
+BINARY-SEARCH-SYNONYM(T, n, word)
+// T[1..n] is the thesaurus, sorted alphabetically by T[i].word.
+// Returns the synonyms of word, or NIL if word is absent.
+1  low = 1
+2  high = n
+3  while low <= high
+4      mid = FLOOR((low + high) / 2)
+5      if word == T[mid].word
+6          return T[mid].synonyms
+7      elseif word < T[mid].word
+8          high = mid - 1
+9      else
+10         low = mid + 1
+11 return NIL
+
+
+------------------------------------------------------------
+  SORTING ALGORITHM — WEIGHTED-INSERTION-SORT     Time: O(n^2)
+------------------------------------------------------------
+
+WEIGHTED-INSERTION-SORT(A, n)
+// Sorts records A[1..n] in DESCENDING order of A[i].score.
+// (Cormen Ch. 2 insertion sort with the comparison reversed.)
+1  for j = 2 to n
+2      key = A[j]
+3      i = j - 1
+4      while i > 0 and A[i].score < key.score
+5          A[i + 1] = A[i]
+6          i = i - 1
+7      A[i + 1] = key
+
+
+============================================================
+  ORIGINAL ALGORITHM 1 — WORD-FREQUENCY-ANALYSIS
+============================================================
+
+WORD-FREQUENCY-ANALYSIS(text, threshold, T, nt)
+// Finds overused words, scores them with an original clustering
+// penalty, attaches synonyms, and returns them ranked by score.
+//
+// Original score:
+//     clusterPenalty = totalCount - uniqueSentenceCount
+//     score          = totalCount + clusterPenalty
+// A word bunched into one sentence scores higher than the same
+// count spread across several sentences.
+
+1  sentences, p = SPLIT-SENTENCES(text)
+2  wordList  = new array      // unique content words
+3  freq      = new array      // total count of each word
+4  sentCount = new array      // distinct sentences per word
+5  lastSeen  = new array      // last sentence index seen per word
+6  m = 0
+
+   // PASS 1: count words and track how they spread across sentences
+7  for s = 1 to p
+8      words, nw = TOKENISE(sentences[s])
+9      for i = 1 to nw
+10         w = words[i]
+11         if STOP-WORD(w, S) or LENGTH(w) <= 2
+12             continue
+13         idx = LINEAR-SEARCH(wordList, m, w)
+14         if idx == NIL
+15             m = m + 1
+16             wordList[m] = w
+17             freq[m] = 0
+18             sentCount[m] = 0
+19             lastSeen[m] = NIL
+20             idx = m
+21         freq[idx] = freq[idx] + 1
+22         if lastSeen[idx] != s
+23             sentCount[idx] = sentCount[idx] + 1
+24             lastSeen[idx] = s
+
+   // PASS 2: score the overused words and attach synonyms
+25 A = new array
+26 k = 0
+27 for i = 1 to m
+28     if freq[i] < threshold
+29         continue
+30     clusterPenalty = freq[i] - sentCount[i]
+31     score = freq[i] + clusterPenalty
+32     synonyms = BINARY-SEARCH-SYNONYM(T, nt, wordList[i])
+33     k = k + 1
+34     A[k] = { word: wordList[i], count: freq[i],
+35              score: score, synonyms: synonyms }
+
+   // PASS 3: rank the results, worst offender first
+36 WEIGHTED-INSERTION-SORT(A, k)
+37 return A, k
+
+
+============================================================
+  ORIGINAL ALGORITHM 2 — ALLITERATION-STREAK-SEARCH
+============================================================
+
+ALLITERATION-STREAK-SEARCH(text)
+// Finds runs of consecutive content words that share a first
+// letter. Stop words are removed FIRST so they cannot break a run
+// (e.g. "the brave bold knight" -> [brave, bold] on letter B).
+// Each run's score is its length, so longer runs rank higher.
+
+1  sentences, p = SPLIT-SENTENCES(text)
+2  G = new array
+3  g = 0
+4  for s = 1 to p
+5      allWords, na = TOKENISE(sentences[s])
+6      content = new array
+7      nc = 0
+8      for i = 1 to na
+9          if LENGTH(allWords[i]) > 2 and not STOP-WORD(allWords[i], S)
+10             nc = nc + 1
+11             content[nc] = allWords[i]
+12     if nc < 2
+13         continue
+
+       // two-pointer streak scan
+14     i = 1
+15     while i <= nc
+16         streak = new array
+17         ns = 1
+18         streak[1] = content[i]
+19         currentLetter = content[i][1]
+20         j = i + 1
+21         while j <= nc and content[j][1] == currentLetter
+22             ns = ns + 1
+23             streak[ns] = content[j]
+24             j = j + 1
+25         if ns >= 2
+26             g = g + 1
+27             G[g] = { words: streak,
+28                      letter: currentLetter, score: ns }
+29             i = j                 // jump past the streak
+30         else
+31             i = i + 1
+
+32 WEIGHTED-INSERTION-SORT(G, g)
+33 return G, g
+
+
+============================================================
+  ORIGINAL ALGORITHM 3 — WRITING-QUALITY-SCORE
+============================================================
+
+WRITING-QUALITY-SCORE(A, k, sentData)
+// Combines the analyses into a single score in the range 0..100.
+// A[1..k] are the flagged words; sentData holds sentence statistics
+// (stdDev = spread of sentence lengths, flagged = bad-length count).
+
+1  score = 100
+2  for i = 1 to k
+3      score = score - A[i].score * 2
+4  if sentData.stdDev > 8
+5      score = score + 10
+6  elseif sentData.stdDev > 4
+7      score = score + 5
+8  score = score - sentData.flagged * 3
+9  if score > 100
+10     score = 100
+11 if score < 0
+12     score = 0
+13 return score
+
+
+============================================================
+  ORIGINAL ALGORITHM 4 — SUGGEST-ALTERNATIVES
+============================================================
+
+SUGGEST-ALTERNATIVES(word, text, T, nt)
+// Suggests alternatives for any word, ranked so that words NOT yet
+// used in the draft come first (freshness-aware ranking).
+//
+// Score = 100 - 25*(times already used) - 2*(length difference)
+
+1  target = LOWERCASE(TRIM(word))
+2  if LENGTH(target) == 0
+3      return NIL
+4  candidates, c = BINARY-SEARCH-SYNONYM(T, nt, target)
+5  if c == 0
+6      return NIL
+
+   // count how often each word already appears in the draft
+7  used = new hash map of counts, every entry starting at 0
+8  tokens, nt2 = TOKENISE(text)
+9  for i = 1 to nt2
+10     used[tokens[i]] = used[tokens[i]] + 1
+
+   // score every candidate: fresher and closer in length ranks higher
+11 A = new array
+12 for i = 1 to c
+13     cand = candidates[i]
+14     timesUsed = used[cand]
+15     lengthDiff = ABS(LENGTH(cand) - LENGTH(target))
+16     score = 100 - timesUsed * 25 - lengthDiff * 2
+17     A[i] = { word: cand, score: score,
+18              alreadyUsed: (timesUsed > 0) }
+
+   // rank best-first
+19 WEIGHTED-INSERTION-SORT(A, c)
+20 return A, c
+
+
+============================================================
+  END OF PSEUDOCODE
+============================================================

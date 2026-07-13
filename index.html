@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Creative Writing Assistant</title>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════
+     HERO PAGE
+══════════════════════════════════════════════════════════ -->
+<div id="hero-page">
+
+  <!-- Nav -->
+  <nav class="nav">
+    <div class="nav-logo">✍️ <span>CreativeWrite</span></div>
+    <div class="nav-links">
+      <a href="#">Home</a>
+      <a href="#">Features</a>
+      <a href="#">About</a>
+    </div>
+  </nav>
+
+  <!-- Floating feature chips -->
+  <div class="float-card float-tl">
+    <span class="float-icon">🔁</span> Repeated Words
+  </div>
+  <div class="float-card float-tm">
+    <span class="float-icon">⭐</span> Quality Score
+  </div>
+  <div class="float-card float-tr">
+    <span class="float-icon">📏</span> Sentence Length
+  </div>
+  <div class="float-card float-ml">
+    <span class="float-icon">📋</span> Copy Report
+  </div>
+  <div class="float-card float-mr">
+    <span class="float-icon">🎵</span> Alliteration
+  </div>
+  <div class="float-card float-bl">
+    <span class="float-icon">🕐</span> History Stack
+    <span class="float-sub">LIFO · up to 10 drafts</span>
+  </div>
+  <div class="float-card float-br">
+    <span class="float-icon">💡</span> Synonym Suggestions
+    <span class="float-sub">via Binary Search</span>
+  </div>
+
+  <!-- Hero centre -->
+  <div class="hero-center">
+    <div class="hero-badge">✦ Intelligent Writing Analysis</div>
+    <h1 class="hero-title">Your Creative<br>Writing Assistant</h1>
+    <p class="hero-sub">Paste your writing and get instant feedback on word variety,<br>alliteration, sentence rhythm, and overall quality.</p>
+    <button class="btn-hero" onclick="goToApp()">
+      Start Writing
+      <span class="btn-arrow">→</span>
+    </button>
+  </div>
+
+  <!-- Decorative circles -->
+  <div class="deco-ring deco-ring-1"></div>
+  <div class="deco-ring deco-ring-2"></div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════
+     APP PAGE
+══════════════════════════════════════════════════════════ -->
+<div id="app-page" style="display:none">
+
+  <!-- App header -->
+  <header class="app-header">
+    <button class="back-btn" onclick="goToHero()">← Home</button>
+    <div class="app-logo">✍️ <span>CreativeWrite</span></div>
+    <div class="app-header-right">
+      Words: <strong id="word-count">0</strong>
+    </div>
+  </header>
+
+  <main class="app-main">
+
+    <!-- Input card -->
+    <div class="input-card">
+      <div class="input-top-bar">
+        <span class="input-label">Your Writing</span>
+        <div class="input-actions-top">
+          <button class="btn btn-ghost btn-sm" onclick="loadExample()">Load Example</button>
+          <button class="btn btn-ghost btn-sm" onclick="clearAll()">Clear</button>
+        </div>
+      </div>
+      <textarea id="text-input"
+        placeholder="Paste or type your writing here. The assistant will detect repeated words, find alliteration, and evaluate sentence length variety…"
+        spellcheck="false"></textarea>
+      <div class="input-bottom-bar">
+        <button class="btn btn-analyse" onclick="runAnalysis()">✦ Analyse Writing</button>
+      </div>
+    </div>
+
+    <!-- Word Explorer card -->
+    <div class="explorer-card">
+      <div class="explorer-top">
+        <span class="input-label">🔎 Word Explorer</span>
+        <span class="explorer-hint">Find fresh alternatives for any word</span>
+      </div>
+      <div class="explorer-search">
+        <input id="explorer-input" type="text" spellcheck="false"
+               placeholder="Type a word — e.g. said, walked, dark, big…"
+               onkeydown="if(event.key==='Enter') exploreWord()"/>
+        <button class="btn btn-analyse" onclick="exploreWord()">Suggest Alternatives</button>
+      </div>
+      <div class="explorer-results" id="explorer-results"></div>
+    </div>
+
+    <!-- Results -->
+    <div id="results-section" style="display:none">
+
+      <!-- Results header bar -->
+      <div class="results-topbar">
+        <span class="results-label">Analysis Results</span>
+        <span id="result-timestamp" class="result-ts"></span>
+        <div class="hist-row">
+          History: <strong id="history-size">0</strong>
+          <button class="btn btn-ghost btn-sm" id="prev-btn" onclick="previousAnalysis()" disabled>◀ Previous</button>
+          <button class="btn btn-outline btn-sm" onclick="copyReport()">⎘ Copy Report</button>
+        </div>
+      </div>
+
+      <!-- Quality score banner -->
+      <div class="quality-banner">
+        <div class="score-wrap">
+          <div class="score-ring" id="score-ring">
+            <div class="score-inner">
+              <div class="score-number" id="score-number">--</div>
+              <div class="score-grade"  id="score-grade">--</div>
+            </div>
+          </div>
+          <div class="score-lbl">Quality Score</div>
+        </div>
+        <div class="quality-stats" id="quality-stats"></div>
+        <div id="quality-feedback"></div>
+      </div>
+
+      <!-- Three panels -->
+      <div class="results-grid">
+
+        <div class="panel-col panel-words">
+          <div class="panel-head">
+            <span class="panel-icon">🔁</span>
+            <span class="panel-title">Repeated Words</span>
+            <span class="panel-badge" id="badge-words">0</span>
+          </div>
+          <div class="panel-body" id="panel-words">
+            <p class="empty-msg">No overused words detected.</p>
+          </div>
+        </div>
+
+        <div class="panel-col panel-allit">
+          <div class="panel-head">
+            <span class="panel-icon">🎵</span>
+            <span class="panel-title">Alliteration</span>
+            <span class="panel-badge" id="badge-alliteration">0</span>
+          </div>
+          <div class="panel-body" id="panel-alliteration">
+            <p class="empty-msg">No alliteration detected.</p>
+          </div>
+        </div>
+
+        <div class="panel-col panel-sents">
+          <div class="panel-head">
+            <span class="panel-icon">📏</span>
+            <span class="panel-title">Sentence Lengths</span>
+            <span class="panel-badge" id="badge-sentences">0</span>
+          </div>
+          <div class="panel-body" id="panel-sentences">
+            <p class="empty-msg">No sentences found.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script src="data.js"></script>
+<script src="algorithms.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
